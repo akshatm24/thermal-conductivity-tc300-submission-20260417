@@ -1,2 +1,2 @@
-,r2,mae,rmse,mape,mape_pct
-StackingRegressor,0.8949997023332824,0.9413915974654281,4.310172433240018,0.127796543680822,12.7796543680822
+model,r2,mae,rmse,mape_pct,r2_std,n_folds
+StackingRegressor (RF+ET+GB → RidgeCV),0.866,1.1051,4.9183,13.9939,0.0639,5

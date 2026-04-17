@@ -1,5 +1,5 @@
-,accuracy,f1_macro
-GradientBoostingClassifier,0.9171539929637872,0.9176866685202031
-LogisticRegression,0.9094005527073193,0.909967181818823
-RandomForestClassifier,0.8793272139357615,0.8803807245572656
-ExtraTreesClassifier,0.829961591197888,0.8307256122829147
+model,accuracy,f1_macro
+ExtraTreesClassifier,0.910507,0.91119
+RandomForestClassifier,0.910315,0.910924
+GradientBoostingClassifier,0.909365,0.910122
+LogisticRegression,0.896447,0.897187

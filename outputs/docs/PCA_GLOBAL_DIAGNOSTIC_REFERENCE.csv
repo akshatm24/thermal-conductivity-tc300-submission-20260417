@@ -1,0 +1,11 @@
+track,model_family,k,r2,mae,rmse,r2_std
+Track_A_internal,RidgeCV_after_PCA,13,0.814921,1.694305,5.783201,0.048803
+Track_A_internal,RidgeCV_after_PCA,12,0.812999,1.697795,5.811617,0.04981
+Track_A_internal,RidgeCV_after_PCA,10,0.777528,1.966499,6.279757,0.059864
+Track_A_internal,RidgeCV_after_PCA,8,0.76036,2.006167,6.493657,0.066325
+Track_A_internal,RidgeCV_after_PCA,5,0.732636,2.301796,6.855924,0.071274
+Track_A_internal,RidgeCV_after_PCA,2,0.672476,2.911515,7.644404,0.066651
+Track_A_internal,RidgeCV_after_PCA,3,0.668748,2.69316,7.659233,0.069888
+Track_B_matminer,RidgeCV_after_PCA,132,0.485684,3.790463,9.716303,0.054437
+Track_B_matminer,RidgeCV_after_PCA,110,0.485684,3.790463,9.716303,0.054437
+Track_B_matminer,RidgeCV_after_PCA,96,0.482475,3.805711,9.748897,0.057674

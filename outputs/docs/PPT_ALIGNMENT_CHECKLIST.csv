@@ -1,0 +1,8 @@
+ppt_item,coverage_mode,artifact
+Track-B full matminer regression table,Present,TRACK_B_MATMINER_132_CV_RESULTS.csv
+Track-B reduced regression table,Present,TRACK_B_MATMINER_REDUCED_CV_RESULTS.csv
+Track-B feature tuning figure,Present,figures/plot_matminer_k_tuning_r2.png
+Track-B correlation heatmap (top-ranked),Present,figures/plot_trackb_top20_correlation_matrix.png
+Track-B correlation heatmap (selected),Present,figures/plot_trackb_selected_correlation_matrix.png
+Track-B importance figure,Present,figures/plot_trackb_top15_importance.png
+Track-B PDP figure,Present,figures/plot_trackb_pdp_top4.png

@@ -1,0 +1,14 @@
+ModelFamily,DefinedInNotebook,ExecutedThisRun
+Linear,True,True
+Ridge,True,True
+Lasso,True,True
+ElasticNet,True,True
+KNN,True,True
+RandomForest,True,True
+ExtraTrees,True,True
+GradientBoosting,True,True
+XGBoost,True,True
+LightGBM,True,True
+CatBoost,True,True
+MLPRegressor,True,True
+StackingRegressor,True,True
