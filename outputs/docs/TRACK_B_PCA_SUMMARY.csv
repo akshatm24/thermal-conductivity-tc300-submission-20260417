@@ -1,0 +1,2 @@
+best_k,best_r2,best_rmse,best_mae,best_mape_pct,k95_explained_variance,k99_explained_variance,n_matminer_features
+34,0.3878289469079929,10.678696181353365,3.9770875771063383,112.46339484662306,34,,132

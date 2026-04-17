@@ -1,0 +1,12 @@
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+scikit-learn
+joblib
+openpyxl
+pymatgen>=2024.5
+matminer==0.9.3
+jupyter
+ipykernel

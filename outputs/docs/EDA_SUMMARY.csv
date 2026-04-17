@@ -1,0 +1,7 @@
+item,value
+raw_rows_before_policy,5454
+rows_before_dedup_formula_plus_SGN,5454
+rows_after_dedup_formula_plus_SGN,5263
+removed_rows_after_dedup,191
+remaining_columns_after_drop_policy,23
+unique_formula_sgn_groups,5263

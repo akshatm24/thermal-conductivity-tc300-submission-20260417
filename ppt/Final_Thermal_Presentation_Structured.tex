@@ -1,0 +1,370 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{CambridgeUS}
+\usecolortheme{dolphin}
+\setbeamertemplate{navigation symbols}{}
+
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{hyperref}
+
+\graphicspath{{./}{figures/}{assets/}}
+
+\newcommand{\safeincludegraphics}[2][]{%
+  \IfFileExists{#2}{\includegraphics[#1]{#2}}{%
+    \IfFileExists{figures/#2}{\includegraphics[#1]{figures/#2}}{%
+      \IfFileExists{assets/#2}{\includegraphics[#1]{assets/#2}}{%
+        \fbox{\parbox[c][0.22\textheight][c]{0.78\linewidth}{\centering\small Missing figure\\\texttt{\detokenize{#2}}}}%
+      }%
+    }%
+  }%
+}
+\newcommand{\figinterp}[1]{\vspace{0.25em}\begin{center}\parbox{0.92\linewidth}{\footnotesize \textbf{Interpretation:} #1}\end{center}}
+
+\title[Thermal Conductivity Prediction]{Thermal Conductivity Prediction at 300K}
+\author[]{Akshat Mittal \and Harshit Dashore}
+\institute[Thermal Conductivity Prediction]{Supervisor: Prof.\ Somnath Bhowmick}
+\date{April 2026}
+\titlegraphic{\IfFileExists{assets/iitk_logo_clean.png}{\includegraphics[height=1.5cm]{assets/iitk_logo_clean.png}}{}}
+\logo{\IfFileExists{assets/iitk_logo_clean.png}{\includegraphics[height=0.85cm]{assets/iitk_logo_clean.png}}{}}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Project Objective}
+\begin{itemize}
+\item Predict thermal conductivity at 300K (\texttt{TC\_300}) from material descriptors.
+\item Build a leakage-safe, interpretable ML pipeline with reproducible grouped-CV metrics.
+\item Present final submission through Regression, Classification, and PCA only.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Work Sequence (End-to-End)}
+\small
+\begin{enumerate}
+\item Internal data loading, EDA, duplicate cleanup, and descriptor pruning.
+\item Track-A: internal-only regression benchmark after the final drop policy.
+\item Track-B: matminer-only regression benchmark, feature-count tuning, and interpretation.
+\item Track-A classification retained as a separate auxiliary block.
+\item PCA retained as a separate diagnostic block for Track-A and Track-B.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Track Definition (Strict Separation)}
+\small
+\begin{itemize}
+\item \textbf{Track-A (internal-only):} only internal descriptors from \texttt{thermal\_data.xlsx}.
+\item \textbf{Track-B (matminer-only):} only \texttt{mm\_} composition descriptors (132 total).
+\item No mixing of internal and matminer features inside the primary regression tables.
+\item Regression, Classification, and PCA are shown in separate sections for a cleaner final submission flow.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Original Dataset and EDA}
+\small
+\begin{itemize}
+\item Source: \texttt{thermal\_data.xlsx}
+\item Raw rows before policy: 5,454
+\item Rows after formula + SGN deduplication: 5,263
+\item Duplicate rows removed: 191
+\item Final Track-A regression uses 13 internal numeric descriptors; Track-B uses 132 matminer descriptors.
+\end{itemize}
+\centering
+\safeincludegraphics[width=0.50\linewidth,height=0.31\textheight,keepaspectratio]{plot_target_distribution.png}
+\figinterp{\texttt{TC\_300} is right-skewed, so RMSE and MAPE do not always move together. This is also why the regression target is modeled with a log transform and then converted back for final reporting.}
+\end{frame}
+
+\begin{frame}{Preprocessing and Standardization Policy}
+\small
+\begin{itemize}
+\item Numeric preprocessing: median imputation inside all pipelines.
+\item Standardization used for linear and PCA-style blocks.
+\item Tree ensembles are run without mandatory scaling.
+\item Regression target is trained as \texttt{log1p(TC\_300)} and inverse-transformed for final reporting.
+\item The next slides report \textbf{Track-A results} using internal descriptors only.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Feature Removal (Final Drop List)}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\linewidth}
+\centering
+\safeincludegraphics[width=\linewidth,height=0.60\textheight,keepaspectratio]{plot_correlation_matrix.png}
+
+\column{0.42\linewidth}
+\small
+\textbf{Final removed descriptors:}
+\parbox{\linewidth}{\raggedright \texttt{TEX\_300, YM, T\_SS, Avg\_SS, L\_SS, NA, DT\_AGL, EPA, VIB\_EN\_300, VIB\_FE\_300, PR, Cv\_300, NE, BGAP, ASPIN}}
+
+\vspace{0.3em}
+\textbf{Track-A after pruning:}
+\begin{itemize}
+\item 15 features are removed.
+\end{itemize}
+\end{columns}
+\figinterp{Some features are dropped because of high correlation, whereas others are removed because they are not useful for predicting thermal conductivity.}
+\end{frame}
+
+\begin{frame}{Internal Baseline Recheck}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & $R^2$ & MAE & RMSE & MAPE (\%) \\
+\midrule
+Extra Trees & 0.8657 & 1.1289 & 4.9302 & 14.93 \\
+Random Forest & 0.8617 & 1.1909 & 5.0107 & 15.60 \\
+Gradient Boosting & 0.8607 & 1.2169 & 5.0224 & 16.57 \\
+RidgeCV & 0.8149 & 1.6943 & 5.7832 & 25.41 \\
+Linear Regression & 0.8133 & 1.6951 & 5.8041 & 25.36 \\
+ElasticNetCV & 0.8128 & 1.6988 & 5.8131 & 25.46 \\
+\bottomrule
+\end{tabular}
+\figinterp{Track-A remains the strongest pure-track regression block after the final drop policy.}
+\end{frame}
+
+\begin{frame}{Stacked Ensemble Result}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & $R^2$ & MAE & RMSE & MAPE (\%) \\
+\midrule
+Stacking Regressor (RF + ET + GB -> RidgeCV) & 0.8660 & 1.1051 & 4.9183 & 13.99 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.45em}
+\begin{itemize}
+\item Feature set used: \textbf{Track-A internal descriptors only} (\textbf{13 features}).
+\item Base learners: Random Forest, Extra Trees, Gradient Boosting.
+\item Meta learner: RidgeCV trained on the full out-of-fold prediction matrix.
+\item It is reported separately as an ensemble reference, not as the main Track-A vs Track-B comparison table.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Top Feature Importance}
+\centering
+\safeincludegraphics[width=0.90\linewidth,height=0.66\textheight,keepaspectratio]{plot_top15_importance.png}
+\figinterp{Track-A importance remains concentrated in a small internal descriptor set. In the executed notebook, \texttt{DT\_A\_AGL}, \texttt{SM}, \texttt{Cp\_300}, \texttt{D}, \texttt{BM}, and \texttt{ENPA} are the main contributors.}
+\end{frame}
+
+\begin{frame}{PDP Curves (Direct/Inverse Relationship)}
+\centering
+\safeincludegraphics[width=0.90\linewidth,height=0.68\textheight,keepaspectratio]{plot_pdp_top_features.png}
+\figinterp{The Track-A PDP block supports directional interpretation: \texttt{DT\_A\_AGL}, \texttt{SM}, and \texttt{D} show direct trends, while \texttt{Cp\_300}, \texttt{ENPA}, and \texttt{BM} show inverse behaviour.}
+\end{frame}
+
+\begin{frame}{Track-B Setup: Matminer Composition Features}
+\small
+\begin{itemize}
+\item Track-B uses \texttt{matminer} composition features generated from formula only.
+\item These descriptors summarize composition statistics such as valence, atomic weight, melting temperature, row/group trends, and related Magpie properties.
+\item Track-B is intentionally composition-only, so it does not use the internal structural descriptors available in Track-A.
+\item The goal is to test how far composition-based features alone can predict \texttt{TC\_300}, and then tune a reduced-$k$ version of the same feature family.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Track-B Correlation (Matminer-Only)}
+\centering
+\safeincludegraphics[width=0.88\linewidth,height=0.68\textheight,keepaspectratio]{plot_trackb_top20_correlation_matrix.png}
+\figinterp{This top-20 Spearman heatmap is used first to inspect how the strongest composition descriptors relate to each other and to \texttt{TC\_300}. It helps explain redundancy and descriptor families before the Track-B regression tables are compared.}
+\end{frame}
+
+\begin{frame}{Track-B Full-132 Leaderboard (Executed 6 Models)}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & $R^2$ & MAE & RMSE & MAPE (\%) \\
+\midrule
+GradientBoosting\_MM & 0.5854 & 3.2680 & 8.7082 & 69.74 \\
+RandomForest\_MM & 0.5844 & 3.0916 & 8.6746 & 71.90 \\
+ExtraTrees\_MM & 0.5478 & 3.1308 & 8.9779 & 71.06 \\
+LinearRegression\_MM & 0.4867 & 3.7866 & 9.7051 & 94.86 \\
+RidgeCV\_MM & 0.4857 & 3.7905 & 9.7163 & 94.95 \\
+ElasticNetCV\_MM & 0.4840 & 3.7979 & 9.7345 & 95.17 \\
+\bottomrule
+\end{tabular}
+\figinterp{Track-B uses only composition-based matminer descriptors. It captures broad composition trends, but it remains weaker than Track-A because structural/internal information is not present in this feature family.}
+\end{frame}
+
+\begin{frame}{Track-B Feature-Count Tuning}
+\begin{columns}[T,onlytextwidth]
+\column{0.58\linewidth}
+\centering
+\safeincludegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{plot_matminer_k_tuning_r2.png}
+\column{0.40\linewidth}
+\scriptsize
+\begin{itemize}
+\item Start with all 132 matminer descriptors.
+\item Use \texttt{SelectKBest(mutual\_info\_regression)} to rank descriptors for each candidate $k$.
+\item Evaluate candidate $k$ values under grouped CV with an Extra Trees tuning model.
+\item Choose the best $k$ from the grouped-CV tuning table, then rerun the reduced Track-B model family on that selected feature set.
+\item Final reduced Track-B export uses \textbf{$k=72$}.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Track-B Reduced-$k$ Results ($k=72$)}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & $R^2$ & MAE & RMSE & MAPE (\%) \\
+\midrule
+RandomForest\_MM\_reduced & 0.5845 & 3.0846 & 8.6680 & 71.03 \\
+GradientBoosting\_MM\_reduced & 0.5811 & 3.2823 & 8.7563 & 71.27 \\
+ExtraTrees\_MM\_reduced & 0.5509 & 3.1070 & 8.9510 & 69.98 \\
+RidgeCV\_MM\_reduced & 0.4653 & 3.8492 & 9.9079 & 108.20 \\
+ElasticNetCV\_MM\_reduced & 0.4595 & 3.8647 & 9.9600 & 106.62 \\
+\bottomrule
+\end{tabular}
+\figinterp{After grouped-CV tuning selects $k=72$, the reduced Random Forest model gives nearly the same $R^2$ as the full 132-feature Track-B leaders and a slightly lower RMSE.}
+\end{frame}
+
+\begin{frame}{Track-B Selected Features and Reduction Summary}
+\small
+\textbf{Track-B grouped-CV summary:}
+\begin{itemize}
+\item Best full-132 model: \texttt{GradientBoosting\_MM}, $R^2=0.5854$, RMSE $=8.7082$.
+\item Final reduced-feature count: \textbf{$k=72$} from grouped-CV tuning.
+\item Best reduced model: \texttt{RandomForest\_MM\_reduced}, $R^2=0.5845$, RMSE $=8.6680$.
+\item Recommendation: keep both views in the deck, because full-132 gives the best $R^2$ while reduced-$k$ is slightly better in RMSE and is easier to interpret.
+\end{itemize}
+
+\textbf{Strong Track-B association examples:}
+\begin{itemize}
+\item \texttt{mm\_MagpieData mean GSvolume\_pa} (inverse)
+\item \texttt{mm\_MagpieData maximum NdValence} (inverse)
+\item \texttt{mm\_MagpieData maximum MeltingT} (direct)
+\item \texttt{mm\_MagpieData mean NUnfilled} (direct)
+\end{itemize}
+\figinterp{Track-B captures periodic, valence, and melting-related composition trends. Reduced-$k$ is not a correlation-only pruning result; it is the grouped-CV tuned compact version of Track-B.}
+\end{frame}
+
+\begin{frame}{Track-B Permutation Importance (Matminer-Only)}
+\centering
+\safeincludegraphics[width=0.90\linewidth,height=0.68\textheight,keepaspectratio]{plot_trackb_top15_importance.png}
+\figinterp{The executed Track-B importance block is led by Nd-valence, GS-volume, number, and atomic-weight statistics. These are interpretation supports, while the main model choice still comes from grouped-CV tables.}
+\end{frame}
+
+\begin{frame}{Track-B PDP Curves (Matminer-Only)}
+\centering
+\safeincludegraphics[width=0.92\linewidth,height=0.72\textheight,keepaspectratio]{plot_trackb_pdp_top4_grid.png}
+\figinterp{Track-B PDP curves are reported as directional diagnostics. In the executed run, maximum covalent radius and maximum Nd valence trend downward, while mean NUnfilled and mean NpUnfilled trend upward.}
+\end{frame}
+
+\begin{frame}{Track-A vs Track-B (Model Parity View)}
+\small
+\centering
+\begin{tabular}{lcc}
+\toprule
+Model & Track-A $R^2$ & Track-B $R^2$ \\
+\midrule
+Gradient Boosting & 0.8607 & 0.5854 \\
+Random Forest & 0.8617 & 0.5844 \\
+Extra Trees & 0.8657 & 0.5478 \\
+RidgeCV & 0.8149 & 0.4857 \\
+ElasticNetCV & 0.8128 & 0.4840 \\
+Linear Regression & 0.8133 & 0.4867 \\
+\bottomrule
+\end{tabular}
+\figinterp{Track-A and Track-B were evaluated under the same grouped-CV philosophy with strict feature-family separation. The gap shows that composition-only descriptors do not fully recover the internal signal retained in Track-A.}
+\end{frame}
+
+\begin{frame}{Track-A Classification (Auxiliary Diagnostic)}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Classifier & Accuracy & Macro-F1 \\
+\midrule
+Extra Trees Classifier & 0.9105 & 0.9112 \\
+Random Forest Classifier & 0.9103 & 0.9109 \\
+Gradient Boosting Classifier & 0.9094 & 0.9101 \\
+Logistic Regression & 0.8964 & 0.8972 \\
+\bottomrule
+\end{tabular}
+\figinterp{This classification block is done on \textbf{Track-A internal features only}. A separate Track-B classification run is not included in the notebook because the final matminer-only analysis was reserved for regression, interpretation, and PCA diagnostics.}
+\end{frame}
+
+\begin{frame}{Track-A Confusion Matrix (Best Classifier)}
+\centering
+\safeincludegraphics[width=0.84\linewidth,height=0.72\textheight,keepaspectratio]{CONFUSION_MATRIX_TC300_CLASSES.png}
+\figinterp{The best classifier in the executed notebook is Extra Trees, and this confusion matrix is also based on Track-A internal features only. Most misclassification remains near class boundaries, while low and high extremes are better separated.}
+\end{frame}
+
+\begin{frame}{PCA Diagnostic Status}
+\small
+\begin{itemize}
+\item \textbf{Track-A PCA:} best result occurs at 13 components, which equals the full Track-A descriptor count after pruning.
+\item \textbf{Track-B PCA:} 95\% explained variance is reached at 34 components and 99\% at 57 components.
+\item However, the best predictive Track-B PCA result still occurs at the full 132-component limit, not at compressed dimensionality.
+\item Therefore PCA is reported as a diagnostic representation check, not as the final recommended route for either track.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Track-A PCA Component Sweep}
+\centering
+\safeincludegraphics[width=0.88\linewidth,height=0.68\textheight,keepaspectratio]{plot_tracka_pca_strict_r2.png}
+\figinterp{Track-A performance improves as components are restored and peaks at the full 13-component limit. This means PCA compression does not improve over the cleaned Track-A descriptor space.}
+\end{frame}
+
+\begin{frame}{Track-B PCA Status (Executed Run)}
+\begin{columns}[T,onlytextwidth]
+\column{0.58\linewidth}
+\centering
+\safeincludegraphics[width=\linewidth,height=0.56\textheight,keepaspectratio]{plot_trackb_pca_variance.png}
+
+\column{0.40\linewidth}
+\small
+\begin{tabular}{lc}
+\toprule
+PCA quantity & Value \\
+\midrule
+$k_{95}$ explained variance & 34 \\
+$k_{99}$ explained variance & 57 \\
+Best PCA $R^2$ & 0.4857 \\
+Best PCA RMSE & 9.7163 \\
+Best PCA MAE & 3.7905 \\
+Best predictive PCA at & 132 comps \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\figinterp{Track-B PCA is useful as a compression audit for the 132 matminer descriptors. The best predictive PCA result occurs at the full 132-component limit, so PCA remains a diagnostic block only.}
+\end{frame}
+
+\begin{frame}{Final Verified Status}
+\small
+\begin{itemize}
+\item Track-A remains the strongest pure-track regression route: Extra Trees reaches $R^2=0.8657$ with RMSE $=4.9302$.
+\item Corrected stacked ensemble result on \textbf{Track-A internal features only} (13 features) is $R^2=0.8660$, RMSE $=4.9183$, and is reported separately as an ensemble reference.
+\item Track-B full-132 and reduced-$k$ views are both preserved: full-132 has the best $R^2$, while reduced-$k$ is slightly better in RMSE and easier to interpret.
+\item Classification is Track-A only, and PCA is retained as a separate supporting diagnostic section.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{References (Data and Methods)}
+\scriptsize
+\begin{itemize}
+\item Matminer package docs: \url{https://hackingmaterials.lbl.gov/matminer/}
+\item Matminer composition featurizers (ElementProperty/Magpie): \url{https://hackingmaterials.lbl.gov/matminer/matminer.featurizers.composition.html}
+\item Ward et al., npj Comput. Mater. (2016) composition descriptor framework.
+\item Ward et al., Comput. Mater. Sci. (2018) Matminer toolkit.
+\item Scikit-learn grouped CV, model selection, feature selection, and inspection docs.
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\centering
+\Large Thank You
+\end{frame}
+
+\end{document}
